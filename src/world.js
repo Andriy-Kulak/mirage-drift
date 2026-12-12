@@ -147,8 +147,8 @@ function sign(scene) {
 const suits = ['✦', '☾', '♛', '♠', '☀']
 export const stops = [
   ['The Velvet Strip', 'The Spark', 0, 11.05, 17, 0],
-  ['House of Tides', 'The Tide', 62, 15, -39, -0.77],
-  ['The Golden Hour', 'The Crown', -9, 26, -105, 0.91],
+  ['House of Tides', 'The Tide', 62, 6.7, -39, -0.77],
+  ['The Golden Hour', 'The Crown', -9, 31, -105, 0.91],
   ['Lost Minutes', 'The Spade', -84, 9, -54, 2.2],
   ['The Afterglow', 'The Sun', -72, 21, 47, 3.2],
 ]
@@ -285,6 +285,7 @@ function dice(scene, x, y, z, size) {
   const p = group(scene, x, y, z)
   mesh(p, new RoundedBoxGeometry(2, 2, 2, 4, 0.24), satin(0xd51342, { roughness: 0.26 }))
   const pip = ink(0xffd389, 1.28)
+  const socket = satin(0x400f29)
   for (let i = 0; i < 6; i++) {
     const side = group(p)
     if (i < 4) side.rotation.y = (i * tau) / 4
@@ -299,8 +300,10 @@ function dice(scene, x, y, z, size) {
       [-1, 0],
       [1, 0],
     ]
-    for (let [u, v] of points.slice(count % 2 ? 0 : 1, count + (count % 2 ? 0 : 1)))
-      ball(side, pip, 0.163, u * 0.5, v * 0.5, 1).scale.z = 0.034
+    for (let [u, v] of points.slice(count % 2 ? 0 : 1, count + (count % 2 ? 0 : 1))) {
+      ball(side, socket, 0.193, u * 0.5, v * 0.5, 1).scale.z = 0.026
+      ball(side, pip, 0.148, u * 0.5, v * 0.5, 1.011).scale.z = 0.022
+    }
   }
   bake(p)
   p.scale.setScalar(size / 2)
@@ -319,18 +322,19 @@ function deck(scene) {
   faces.forEach((m) => {
     m.transparent = true
   })
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * 8.4
-    if (i >= 27 && i <= 36) continue
+  // A single cantilevered arc frames the descent into the lagoon.
+  for (let i = 0; i <= 14; i++) {
+    const a = 0.17 + (i * 2.81) / 14
+    const radius = 23 + 2.4 * sin(a * 3)
     const c = mesh(
       p,
-      new T.PlaneGeometry(4, 6.1),
+      new T.PlaneGeometry(2.5, 3.7),
       faces[i % 4],
-      55 + 27 * cos(a),
-      4 + i * 0.57 + 4 * cos(a * 1.6),
-      -32 + 26 * sin(a),
+      58 + radius * cos(a) * 0.68,
+      1 + radius * sin(a),
+      -35 + radius * cos(a) * 0.73,
     )
-    c.rotation.set(-1.16 + 0.57 * sin(a * 2), -a, 0.17 * sin(3 * a), 'YXZ')
+    c.rotation.set(-0.21 + 0.41 * sin(a * 4), -0.84 + 0.26 * cos(a * 3), a - 1.57 + 0.15 * sin(8 * a), 'YXZ')
   }
   for (let i = 0; i < 4; i++) {
     const u = i / 3
@@ -354,7 +358,8 @@ function deck(scene) {
   }
 }
 function timepiece(scene) {
-  const p = group(scene, -90, 13, -80)
+  const p = group(scene, -96, 11, -79)
+  p.scale.setScalar(0.87)
   p.rotation.set(-0.24, 0.83, -0.38)
   const casing = group(p)
   ring(casing, metal, 14, 1.24)
@@ -403,9 +408,9 @@ export function world(scene) {
   sign(scene)
   const cards = deck(scene)
   const steps = [
-    dice(scene, 39, 23, -52, 6.1),
-    dice(scene, 71, 11, -25, 7.3),
-    dice(scene, 70, 26, -24, 6),
+    dice(scene, 32, 15, -48, 5.8),
+    dice(scene, 69, 7, -21, 6.5),
+    dice(scene, 72, 17, -18, 4.5),
     dice(scene, 90, 11, -72, 7.5),
     timepiece(scene),
   ]

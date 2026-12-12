@@ -128,7 +128,7 @@ function frame(now) {
   player.update(dt, t)
   clearView()
   scene.userData.camZ = camera.position.z
-  air(t)
+  air(t, rider.group.position)
   wild(t)
   land.update(t)
   objects.update(t, camera.position)

@@ -92,15 +92,16 @@ function medusa(scene, x, y, z, size, tint, phase) {
     p.position.y = y + size * 0.38 * sin(t * 0.53 + phase)
     p.position.x = x + size * 0.65 * cos(t * 0.29 + phase)
     p.scale.multiplyScalar(T.MathUtils.smoothstep(169 - Math.abs(scene.userData.camZ - z), 0, 48))
+    if (x > 20 && z < 0) p.scale.multiplyScalar(T.MathUtils.smoothstep(50 - scene.userData.camZ, 0, 39))
     p.visible = p.scale.x > 0.06
     p.rotation.z = 0.18 * sin(t * 0.47 + phase)
   }
 }
 // A hovering, blinking sun presides over the last island.
 function sun(scene) {
-  const p = group(scene, -69.5, 24, 69)
+  const p = group(scene, -71.5, 21.1, 51)
   p.rotation.y = Math.PI + 0.116
-  p.scale.setScalar(1.22)
+  p.scale.setScalar(1.04)
   const copper = ink(0xf08034, 1.04),
     gold = ink(0xffc065, 2.1),
     gear = group(p)
@@ -173,6 +174,14 @@ export function dream(scene) {
     [63, 32, 46, 7],
     [52, 18, 53, 3],
     [86, 26, 38, 4],
+    [30, 17, -23, 4.2],
+    [49, 22, -13, 3.6],
+    [58, 20, -8, 2.3],
+    [33, 12, -28, 1.8],
+    [44, 25, -31, 4.5],
+    [77, 23, -42, 4.9],
+    [69, 13, -54, 2.0],
+    [42, 18, -6, 2.6],
   ]
   shoal.forEach(([x, y, z, r], i) =>
     spins.push(medusa(scene, x, y, z, r, [0x35e6ff, 0xff5797, 0xad76ff][i % 3], i * 2)),

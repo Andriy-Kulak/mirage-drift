@@ -9,11 +9,11 @@ export function atmosphere(scene, noise, skyTex) {
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { sky: { value: skyTex }, field: { value: noise } },
+      uniforms: { sky: { value: skyTex }, field: { value: noise }, skyMood: { value: new T.Vector3() } },
       vertexShader: `varying vec3 dir;
    void main(){dir=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.0);}`,
       fragmentShader: `varying vec3 dir;
-   uniform sampler2D sky,field;
+   uniform sampler2D sky,field;uniform vec3 skyMood;
    float n(vec2 q){return texture2D(field,q).a;}
    void main(){
     vec3 d=normalize(dir);
@@ -42,6 +42,15 @@ export function atmosphere(scene, noise, skyTex) {
       rings+=.8*(1.-smoothstep(.0,.015,abs(o-2.19)));
       if(a.y<0.||r>1.)c=mix(c,vec3(1.,.61,.46),max(0.,rings)*.77);
     }
+    float haze=dot(c,vec3(.41,.48,.11));
+    vec3 polar=vec3(.006,.016,.06)+haze*vec3(.012,.29,.49);
+    float ribbon=.2+.052*sin(uv.x*27.+skyMood.z*.11)+.03*cos(32.*uv.x);
+    float strands=n(vec2(uv.x*41.,skyMood.z*.007));
+    polar+=vec3(.002,.36,.28)*exp(-abs(d.y-ribbon)*12.)*(.2+.8*strands);
+    c=mix(c,polar,skyMood.x);
+    vec3 dawn=mix(c*vec3(1.7,1.04,.43),haze*vec3(1.65,.85,.19),.54);
+    dawn+=vec3(1.,.49,.14)*pow(max(.0,dot(d,normalize(vec3(-1.,.08,-.19)))),28.);
+    c=mix(c,dawn,skyMood.y);
     gl_FragColor=vec4(c,1.);
    }`,
     }),
@@ -102,7 +111,15 @@ export function atmosphere(scene, noise, skyTex) {
     ),
   )
   motes.frustumCulled = false
-  return (t) => {
+  const base = C(0x9664ae),
+    blue = C(0x1b527b),
+    amber = C(0xea9863)
+  return (t, pos) => {
+    const cool = 1 - T.MathUtils.smoothstep(Math.hypot(pos.x - 50, pos.z + 29), 25, 63)
+    const warm = 1 - T.MathUtils.smoothstep(Math.hypot(pos.x + 26, pos.z + 94), 35, 73)
+    sky.material.uniforms.skyMood.value.set(cool, warm, t)
+    scene.fog.color.copy(base).lerp(blue, cool).lerp(amber, warm)
+    scene.fog.density = 0.007 + 0.0025 * cool + 0.001 * warm
     m.uniforms.time.value = t * 0.57
     motes.material.uniforms.time.value = t
   }
