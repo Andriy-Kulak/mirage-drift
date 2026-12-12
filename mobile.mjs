@@ -34,6 +34,19 @@ try {
     page.screenshot({ path: 'proof/' + (safari ? 'wk' : '') + name + '.jpg', scale: 'css', quality: 95 })
   await page.waitForTimeout(850)
   await shot('portrait')
+  const controls = page.locator('#game, #count, #progress em, #stick, #stick i, #touch button, #icons button')
+  const selectable = await controls.evaluateAll((elements) =>
+    elements
+      .filter((el) => {
+        const style = getComputedStyle(el)
+        return (
+          (style.webkitUserSelect || style.userSelect) !== 'none' ||
+          (CSS.supports('-webkit-touch-callout', 'none') && style.webkitTouchCallout !== 'none')
+        )
+      })
+      .map((el) => el.id || el.getAttribute('aria-label') || el.tagName),
+  )
+  assert.deepEqual(selectable, [], 'Flight controls and score must resist long-press selection')
   await page.locator('#pause').tap()
   await shot('phonepause')
   await page.locator('#go').tap()
@@ -54,6 +67,7 @@ try {
     await page.waitForFunction(() => document.querySelector('#count').textContent === '1', null, {
       timeout: 8000,
     })
+    assert.equal(await page.evaluate(() => getSelection().isCollapsed), true)
     await move('touchEnd', [])
     await shot('boost')
   }
