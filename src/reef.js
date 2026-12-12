@@ -131,7 +131,21 @@ export function reef(scene, field) {
     g.setIndex(idx)
     g.computeVertexNormals()
     rocks.push(g)
-    if (far) return
+    if (far) {
+      if (floating)
+        for (let k = 0; k < 22; k++) {
+          const a = k * 2.4 + q,
+            l = r * (0.16 + 0.9 * Math.abs(sin(k * 12 + p)))
+          const strip = new T.PlaneGeometry(0.12 + 0.18 * Math.abs(cos(k)), l, 1, 5)
+          const pts = strip.attributes.position
+          for (let j = 0; j < pts.count; j++) pts.setX(j, pts.getX(j) + 0.28 * cos(pts.getY(j) * 0.63 + a))
+          strip
+            .rotateY(Math.PI / 2 - a)
+            .translate(x + r * 0.79 * cos(a), top - l * 0.5 - 0.14 * h, z + r * 0.79 * sin(a))
+          fringes.push(strip)
+        }
+      return
+    }
     const shade = new T.PlaneGeometry(3.7 * r, 3.7 * r).rotateX(-Math.PI / 2).translate(x, 0.07, z)
     shadows.push(shade)
     const dense = style === 'grove',
@@ -173,11 +187,12 @@ export function reef(scene, field) {
       const a = Math.atan2(-z, -x) + rand(-0.48, 0.48)
       for (let k = 0; k < 4; k++) {
         const dir = a + 0.126 * (k - 1.5),
-          w = r * rand(0.12, 0.19)
+          w = r * rand(0.105, 0.232)
         const geo = new T.PlaneGeometry(w, top, 1, 28),
           att = geo.attributes.position
         for (let i = 0; i < att.count; i++) {
           let f = i / att.count
+          att.setX(i, att.getX(i) * (1 + 0.23 * sin(7 * f + k) + 0.6 * f * f) + sin(13 * f + k) * 0.11)
           att.setZ(i, r * (-0.28 + 0.65 * (1 - Math.exp(-f * 12))) + sin(35 * f) * 0.1)
         }
         geo.rotateY(Math.PI / 2 - dir).translate(x + r * cos(dir), top / 2, z + r * sin(dir))
@@ -205,7 +220,7 @@ export function reef(scene, field) {
     [-19, 5, 6, 8, 15, 'palm'],
     [14, -4, 3, 7, 10, 'low'],
     [-44, 58, 8, 9, 16, 'palm'],
-    [-54, 30, 20, 12, 16, 'grove', true],
+    [-47, 30, 20, 12, 16, 'grove', true],
     [-30, -22, 13, 11, 18, 'grove', true],
     [56, 43, 23, 14, 30, 'palm', true],
     [77, 5, 10, 19, 19, 'palm'],
@@ -216,8 +231,8 @@ export function reef(scene, field) {
     [25, -97, 23, 10, 17, 'grove', true],
     [-38, -106, 15, 13, 23, 'palm', true],
     [-21, -136, 8, 18, 18, 'grove'],
-    [-62, -74, 5, 9, 13, 'low'],
-    [-107, -66, 12, 11, 18, 'grove', true],
+    [-48, -59, 5, 9, 13, 'low'],
+    [-114, -56, 12, 11, 18, 'grove', true],
     [-61, -22, 5, 12, 21, 'palm'],
     [-106, -9, 25, 11, 17, 'grove', true],
     [-109, 32, 9, 14, 18, 'palm'],
@@ -294,7 +309,9 @@ export function reef(scene, field) {
   special(
     curtains,
     `float n=texture2D(field,vec2(v.x*.8,v.y*.9+time*.37)).a;
+ float spray=texture2D(field,vec2(v.x*1.9,v.y*5.+time*.83)).a;
  float a=pow(n,.7)*smoothstep(0.,.16,v.x)*smoothstep(0.,.1,1.-v.x);
+ a*=.8+.32*spray; a+=.27*spray*(1.-smoothstep(.0,.24,v.y));
  gl_FragColor=vec4(mix(vec3(.02,.45,.64),vec3(.71,1.,1.),n*n),a*.79);`,
     T.AdditiveBlending,
   )

@@ -362,6 +362,70 @@ function deck(scene) {
     spill.visible = cam.z > -24
   }
 }
+// An open escapement surrounds the high pass. The center bore is the flight path.
+function escapement(scene) {
+  const bridge = group(scene, -11, 31, -107)
+  bridge.rotation.y = 0.91
+  const brass = satin(0x94401a, { metalness: 0.51, roughness: 0.29 }),
+    trim = ink(0xffb656, 1.5)
+  const wheels = []
+  function wheel(x, y, z, r, teeth, rate, open = false) {
+    const w = group(bridge, x, y, z)
+    const path = new T.Shape()
+    for (let i = 0; i < teeth * 4; i++) {
+      const a = (tau * i) / (teeth * 4),
+        rad = i % 4 < 2 ? r * 1.06 : r * 0.963
+      if (!i) path.moveTo(rad, 0)
+      else path.lineTo(rad * cos(a), rad * sin(a))
+    }
+    path.closePath()
+    const hole = new T.Path()
+    hole.absarc(0, 0, r * 0.79, 0, tau, true)
+    path.holes.push(hole)
+    const plate = new T.ExtrudeGeometry(path, {
+      depth: 0.59,
+      bevelSegments: 2,
+      bevelThickness: 0.085,
+      bevelSize: 0.068,
+      curveSegments: 32,
+    })
+    mesh(w, plate, brass)
+    ring(w, trim, r * 0.817, 0.055, 0, 0, 0.69)
+    ring(w, metal, r * 0.922, 0.16, 0, 0, 0.61)
+    for (let j = 0; j < teeth; j++) {
+      const a = (j * tau) / teeth
+      ball(w, trim, 0.114, r * 0.879 * cos(a), r * 0.879 * sin(a), 0.68)
+    }
+    if (!open) {
+      for (let j = 0; j < 7; j++) {
+        const a = (j * tau) / 7
+        const spoke = mesh(
+          w,
+          new T.BoxGeometry(r * 0.76, r * 0.073, 0.38),
+          brass,
+          r * 0.45 * cos(a),
+          r * 0.45 * sin(a),
+          0.23,
+        )
+        spoke.rotation.z = a
+      }
+      ring(w, brass, r * 0.175, 0.47, 0, 0, 0.32)
+      ring(w, trim, r * 0.166, 0.083, 0, 0, 0.77)
+    }
+    bake(w)
+    wheels.push([w, rate])
+  }
+  wheel(0, 0, 0, 11.3, 34, 0.095, true)
+  wheel(-17.9, -4.4, -0.27, 7.1, 21, -0.154)
+  wheel(-20.2, 6.95, -0.8, 4.45, 13, 0.25)
+  wheel(20.6, 6, -1, 10.1, 30, -0.107)
+  wheel(12.4, 15.95, -2.1, 3.4, 10, 0.323)
+  return (t) => {
+    bridge.scale.setScalar(T.MathUtils.smoothstep(12 - scene.userData.camZ, 0, 37))
+    bridge.visible = bridge.scale.x > 0.01
+    for (const [w, rate] of wheels) w.rotation.z = t * rate
+  }
+}
 function timepiece(scene) {
   const p = group(scene, -96, 11, -79)
   p.scale.setScalar(0.87)
@@ -418,6 +482,7 @@ export function world(scene) {
     dice(scene, 72, 17, -18, 4.5),
     dice(scene, 90, 11, -72, 7.5),
     timepiece(scene),
+    escapement(scene),
   ]
   const gates = stops.map((d, i) => gate(scene, d, i))
   return {

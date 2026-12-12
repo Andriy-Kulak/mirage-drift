@@ -38,7 +38,7 @@ export function flight(canvas, camera, rider, objects, land, effects) {
   const palette = [
     [1, 1, 1],
     [0.53, 0.98, 1.5],
-    [1.31, 1.03, 0.74],
+    [1.39, 1.01, 0.57],
     [0.72, 0.78, 1.28],
     [1.25, 0.84, 0.8],
   ]
@@ -204,7 +204,7 @@ export function flight(canvas, camera, rider, objects, land, effects) {
       delta.subVectors(point, pos)
       // Different approach arcs for the low lagoon, the climb and the clock.
       const range = Math.hypot(delta.x, delta.z)
-      const arc = [0, 0.28, -0.38, 0.47, -0.17][route] * Math.sin(Math.PI * clamp((range - 17) / 71, 0, 1))
+      const arc = [0, 0.28, -0.29, 0.246, -0.12][route] * Math.sin(Math.PI * clamp((range - 17) / 71, 0, 1))
       const difference = angle(Math.atan2(delta.x, -delta.z) - yaw + arc)
       turn = clamp(difference * 2.8, -0.89, 0.89)
       forward = 0.93 * clamp(1.1 - Math.abs(difference) * 0.69, 0.1, 1)
