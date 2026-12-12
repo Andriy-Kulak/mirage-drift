@@ -1,6 +1,7 @@
+import { compact } from './profile.js'
 import * as THREE from 'three'
 
-const {sin, cos, PI, pow} = Math
+const { sin, cos, PI, pow } = Math
 const tau = PI * 2
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const radial = (a, r, y) => V(cos(a) * r, y, sin(a) * r)
@@ -8,11 +9,19 @@ const radial = (a, r, y) => V(cos(a) * r, y, sin(a) * r)
 // A plant is a set of parametric surfaces in the same vertex buffer.
 // 'part' selects a pigment or pattern without splitting the draw call.
 function geometry(build, rand, variant) {
-  const p = [], uv = [], parts = [], indices = []
+  const p = [],
+    uv = [],
+    parts = [],
+    indices = []
   function surface(cols, rows, part, point) {
+    if (compact) {
+      if (cols > 10) cols = Math.ceil(cols * 0.61)
+      if (rows > 2 && cols < 10) rows = Math.ceil(rows * 0.55)
+    }
     for (let i = 0; i <= rows; i++) {
       for (let j = 0; j <= cols; j++) {
-        const u = j / cols, v = i / rows
+        const u = j / cols,
+          v = i / rows
         const a = point(u, v)
         const k = parts.length
         p.push(a.x, a.y, a.z)
@@ -24,17 +33,24 @@ function geometry(build, rand, variant) {
   }
   // Parallel-transport the frame along a stem to keep the rings from twisting.
   function tube(cols, rows, part, path, radius) {
-    let dir = V(0, 0, 1), side, center
+    let dir = V(0, 0, 1),
+      side,
+      center
     surface(cols, rows, part, (u, t) => {
       if (u === 0) {
         center = path(t)
-        const tangent = path(Math.min(1, t + .001)).sub(path(Math.max(0, t - .001))).normalize()
-        if (Math.abs(dir.dot(tangent)) > .99) dir = V(1, 0, 0)
+        const tangent = path(Math.min(1, t + 0.001))
+          .sub(path(Math.max(0, t - 0.001)))
+          .normalize()
+        if (Math.abs(dir.dot(tangent)) > 0.99) dir = V(1, 0, 0)
         side = dir.clone().cross(tangent).normalize()
         dir = tangent.cross(side)
       }
       const r = radius(t, u)
-      return center.clone().addScaledVector(dir, r * cos(tau * u)).addScaledVector(side, r * sin(tau * u))
+      return center
+        .clone()
+        .addScaledVector(dir, r * cos(tau * u))
+        .addScaledVector(side, r * sin(tau * u))
     })
   }
   build(rand, variant, surface, tube)
@@ -48,89 +64,137 @@ function geometry(build, rand, variant) {
 }
 
 function mushroom(rand, variant, surface, tube) {
-  const spread = variant ? .49 : .4, lip = variant ? .81 : .72
-  const offset = variant ? .105 : -.11
-  tube(16, 11, 0, t => V(offset * (t - .58 * sin(t * tau)), lip * t - .02, .034 * sin(PI * t)),
-    (t, u) => (.05 + .044 * pow(1 - t, 4) + .046 * pow(t, 7) + .024 * sin(PI * pow(t, .55))) *
-              (1 + (.06 + .17 * pow(1 - t, 5)) * cos(5 * tau * u + t)))
-  const profile = [[.13, lip - .09], [.31, lip - .045], [.66, lip - .04], [.91, lip - .031], [.99, lip - .015],
-    [1, lip], [.98, lip + .032], [.91, lip + .058], [.81, lip + .44 * (1 - lip)], [.65, lip + .65 * (1 - lip)],
-    [.48, lip + .84 * (1 - lip)], [.26, lip + .97 * (1 - lip)], [.001, 1]]
+  const spread = variant ? 0.49 : 0.4,
+    lip = variant ? 0.81 : 0.72
+  const offset = variant ? 0.105 : -0.11
+  tube(
+    16,
+    11,
+    0,
+    (t) => V(offset * (t - 0.58 * sin(t * tau)), lip * t - 0.02, 0.034 * sin(PI * t)),
+    (t, u) =>
+      (0.05 + 0.044 * pow(1 - t, 4) + 0.046 * pow(t, 7) + 0.024 * sin(PI * pow(t, 0.55))) *
+      (1 + (0.06 + 0.17 * pow(1 - t, 5)) * cos(5 * tau * u + t)),
+  )
+  const profile = [
+    [0.13, lip - 0.09],
+    [0.31, lip - 0.045],
+    [0.66, lip - 0.04],
+    [0.91, lip - 0.031],
+    [0.99, lip - 0.015],
+    [1, lip],
+    [0.98, lip + 0.032],
+    [0.91, lip + 0.058],
+    [0.81, lip + 0.44 * (1 - lip)],
+    [0.65, lip + 0.65 * (1 - lip)],
+    [0.48, lip + 0.84 * (1 - lip)],
+    [0.26, lip + 0.97 * (1 - lip)],
+    [0.001, 1],
+  ]
   function dome(u, i) {
     const [r, h] = profile[i]
     const a = tau * u
-    const waviness = .021 * sin(a * 5 + 2) + .012 * sin(a * 9) + .035 * cos(3 * a)
-    const v = radial(a, spread * r * (1 + waviness * r), h + r * (.075 * cos(a) + r * (.025 * sin(4 * a) + .01 * cos(7 * a))))
+    const waviness = 0.021 * sin(a * 5 + 2) + 0.012 * sin(a * 9) + 0.035 * cos(3 * a)
+    const v = radial(
+      a,
+      spread * r * (1 + waviness * r),
+      h + r * (0.075 * cos(a) + r * (0.025 * sin(4 * a) + 0.01 * cos(7 * a))),
+    )
     v.x += offset
-    v.z *= .95
+    v.z *= 0.95
     return v
   }
   surface(44, 5, 1, (u, t) => dome(u, Math.round(t * 5)))
   surface(44, 7, 2, (u, t) => dome(u, 5 + Math.round(t * 7)))
   // A shower of pendant filaments under the bell.
   for (let i = 0; i < 9; i++) {
-    const a = i * 2.4, start = dome(a / tau, 3), len = .066 + rand() * .22
-    surface(1, 4, 3, (u, t) => start.clone().add(radial(a + 1.57, (u - .5) * (.004 + .006 * pow(t, 8)), -len * t))
-      .add(radial(a, .018 * sin(tau * t * .8) - .022 * t, 0)))
+    const a = i * 2.4,
+      start = dome(a / tau, 3),
+      len = 0.066 + rand() * 0.22
+    surface(1, 8, 3, (u, t) =>
+      start
+        .clone()
+        .add(radial(a + 1.57, (u - 0.5) * (0.004 + 0.004 * pow(t, 5)) * (1 - pow(t, 14)), -len * t))
+        .add(radial(a + 0.4, 0.017 * sin(tau * t * 1.15) - 0.027 * t, 0)),
+    )
   }
 }
 
 function rosette(rand, variant, surface) {
   for (let i = 0; i < 14; i++) {
-    const f = i / 14, a = 2.4 * i + .25 * rand()
-    const reach = .15 + (.58 + .25 * rand()) * f
-    const height = (1 - f * .86) * (.82 + .22 * rand())
-    const size = (.085 + rand() * .068) * (variant ? .82 : 1)
+    const f = i / 14,
+      a = 2.4 * i + 0.25 * rand()
+    const reach = 0.15 + (0.58 + 0.25 * rand()) * f
+    const height = (1 - f * 0.86) * (0.82 + 0.22 * rand())
+    const size = (0.085 + rand() * 0.068) * (variant ? 0.82 : 1)
     surface(2, 5, rand(), (u, t) => {
-      const bend = a + t * (variant ? -.28 : .32)
+      const bend = a + t * (variant ? -0.28 : 0.32)
       const side = u * 2 - 1
-      const width = size * pow(sin(t * PI), .83)
-      const y = height * t + sin(PI * t) * (.1 + f * .23) - .03
-      return radial(bend, reach * pow(t, 1.38), y)
-        .add(radial(bend + PI / 2, width * side, width * (.39 * Math.abs(side) + side * t * .54)))
+      const width = size * pow(sin(t * PI), 0.83)
+      const y = height * t + sin(PI * t) * (0.1 + f * 0.23) - 0.03
+      return radial(bend, reach * pow(t, 1.38), y).add(
+        radial(bend + PI / 2, width * side, width * (0.39 * Math.abs(side) + side * t * 0.54)),
+      )
     })
   }
 }
 
 function antlers(rand, variant, surface, tube) {
   for (let i = 0; i < 5; i++) {
-    const a = 2.4 * i, h = (1 - i * .092) * (1 - rand() * .12)
-    const radius = .095 + .086 * i, twist = rand() * 3
-    const branch = t => radial(a, radius * sin(t * PI * .58), t * h - .03)
-      .add(radial(a + PI / 2, .046 * sin(8 * t + twist) * t, 0))
-    tube(5, 5, 0, branch, t => .045 * (1 - t) + .018 - .018 * pow(t, 15))
+    const a = 2.4 * i,
+      h = (1 - i * 0.092) * (1 - rand() * 0.12)
+    const radius = 0.095 + 0.086 * i,
+      twist = rand() * 3
+    const branch = (t) =>
+      radial(a, radius * sin(t * PI * 0.58), t * h - 0.03).add(
+        radial(a + PI / 2, 0.046 * sin(8 * t + twist) * t, 0),
+      )
+    tube(5, 5, 0, branch, (t) => 0.045 * (1 - t) + 0.018 - 0.018 * pow(t, 15))
     for (let j = 0; j < 4; j++) {
-      const origin = branch(.18 + j * .18), side = a + 1.55 * (j % 2 ? 1 : -1) + .75 * (rand() - .5)
-      const length = (.24 + rand() * .12) * (1 - j * .11) * h
-      tube(4, 3, 1, t => origin.clone().add(radial(side, length * .62 * sin(1.8 * t), length * pow(t, 1.45))),
-        t => .032 * (1 - t) + .014 * sin(2.9 * t))
+      const origin = branch(0.18 + j * 0.18),
+        side = a + 1.55 * (j % 2 ? 1 : -1) + 0.75 * (rand() - 0.5)
+      const length = (0.24 + rand() * 0.12) * (1 - j * 0.11) * h
+      tube(
+        4,
+        3,
+        1,
+        (t) => origin.clone().add(radial(side, length * 0.62 * sin(1.8 * t), length * pow(t, 1.45))),
+        (t) => 0.032 * (1 - t) + 0.014 * sin(2.9 * t),
+      )
     }
   }
 }
 
 function palm(rand, variant, surface, tube) {
-  const trunk = t => V(.28 * t + .10 * sin(t * PI), .86 * t - .025, .045 * sin(t * tau))
-  tube(10, 16, 0, trunk, t => .033 + .03 * pow(1 - t, 5) + .013 * pow(t, 12))
+  const trunk = (t) => V(0.28 * t + 0.1 * sin(t * PI), 0.86 * t - 0.025, 0.045 * sin(t * tau))
+  tube(10, 16, 0, trunk, (t) => 0.033 + 0.03 * pow(1 - t, 5) + 0.013 * pow(t, 12))
   const top = trunk(1)
   for (let i = 0; i < 14; i++) {
-    const a = 2.4 * i, f = i / 14, sweep = rand() * .44 - .22
-    const fall = .33 - .85 * f, reach = .25 + .36 * sin(PI * f * .87)
-    const stem = t => top.clone().add(radial(a + t * sweep, t * reach, fall * t + .19 * sin(PI * t)))
-    surface(2, 7, 1, (u, t) => stem(t).add(radial(a + PI / 2, .043 * (u - .5) * (1 - t), u === .5 ? .008 : 0)))
+    const a = 2.4 * i,
+      f = i / 14,
+      sweep = rand() * 0.44 - 0.22
+    const fall = 0.33 - 0.85 * f,
+      reach = 0.25 + 0.36 * sin(PI * f * 0.87)
+    const stem = (t) => top.clone().add(radial(a + t * sweep, t * reach, fall * t + 0.19 * sin(PI * t)))
+    surface(2, 7, 1, (u, t) =>
+      stem(t).add(radial(a + PI / 2, 0.043 * (u - 0.5) * (1 - t), u === 0.5 ? 0.008 : 0)),
+    )
     for (let j = 0; j < 12; j++) {
-      const s = .06 + j * .077
-      const length = (.065 + .13 * pow(sin(s * PI), .65)) * (.9 + rand() * .2)
+      const s = 0.06 + j * 0.077
+      const length = (0.065 + 0.13 * pow(sin(s * PI), 0.65)) * (0.9 + rand() * 0.2)
       for (const side of [-1, 1]) {
         surface(1, 2, 2 + s, (u, t) => {
-          const v = s + (u - .5) * .095 * (1 - t)
-          return stem(v).add(radial(a + s * sweep + side * (1.26 - .8 * s), t * length, -t * t * length * .7))
+          const v = s + (u - 0.5) * 0.095 * (1 - t)
+          return stem(v).add(
+            radial(a + s * sweep + side * (1.26 - 0.8 * s), t * length, -t * t * length * 0.7),
+          )
         })
       }
     }
   }
 }
 
-const vertexShader = /* glsl */`
+const vertexShader = /* glsl */ `
   #include <fog_pars_vertex>
   attribute float part;
   uniform float clock;
@@ -147,7 +211,7 @@ const vertexShader = /* glsl */`
     vec3 pos = position;
     float wave = sin(clock * 1.38 + seed + position.x * 3. + position.y * 2.);
     #if defined(SHROOM)
-      if (part > 2.5) pos.x += wave*.035*uv.y;
+      if (part > 2.5) pos.x += wave*.035*uv.y+.018*uv.y*sin(uv.y*6.+uv.x*.02+seed);
     #elif defined(PALM)
       if (part > 0.) pos.y += wave * length(pos.xz - vec2(.28,0.))*.055;
     #else
@@ -164,7 +228,7 @@ const vertexShader = /* glsl */`
   }
 `
 
-const fragmentShader = /* glsl */`
+const fragmentShader = /* glsl */ `
   #include <fog_pars_fragment>
   varying vec2 st;
   varying vec3 n, eye;
@@ -195,9 +259,12 @@ const fragmentShader = /* glsl */`
         color += vec3(.68,.18,.05)*pow(v,3.) + vec3(.23,.24,.31)*rim;
         color += vec3(.83,.46,.24)*(1.-smoothstep(.28,1.2,speck))*v*v;
       } else if(section < 1.5) {
-        float a = u * tau * 80. + .4*sin(v*7. + u*tau*9.);
+        float a = u * tau * 80. + 1.75*sin(v*7. + u*tau*9.);
+        float filigree = pow(.5+.5*cos(12.*u*tau+1.26*sin(v*6.)),2.);
         float gills = mix(pow(.5+.5*cos(a), 2.), .39, smoothstep(.9, 4., fwidth(u)*tau*80.));
         color = mix(vec3(.46,.031,.083), vec3(1.31,.52,.21), gills);
+        color *= .73+.28*filigree;
+        color += vec3(.025,.39,.52)*filigree*pow(.5+.5*sin(18.*v+4.*filigree),5.);
         color += vec3(1.21,.49,.24) * pow(v,5.) + vec3(.98,.29,.11) * pow(1. - v, 3.);
       } else if(section < 2.5) {
         vec2 p = (1.-v)*vec2(cos(tau*u),sin(tau*u));
@@ -209,8 +276,8 @@ const fragmentShader = /* glsl */`
         float hue = clamp(pigment*1.4 - .2 + .3*sin(v*6.),0.,1.);
         vec3 flesh = mix(vec3(.67,.008,.19), vec3(1.,.078,.025), hue);
         flesh *= .58+.58*smoothstep(.06,.56,v)+.05*striae;
-        color = flesh * light + flesh * .27;
-        color += vec3(1.85,1.35,.61) * (spots + .36 * dust) * smoothstep(.05,.22,v);
+        color = flesh * light * .78 + flesh * .14;
+        color += vec3(1.46,1.03,.44) * (spots + .36 * dust) * smoothstep(.05,.22,v);
         color += vec3(1.,.27,.08)*(.48*rim + .38*exp(-d*d*.44));
         color += vec3(2.3,.83,.31)*exp(-v*34.);
       } else {
@@ -247,6 +314,11 @@ const fragmentShader = /* glsl */`
         color += vec3(.12,.42,.27) * pow(height,4.);
       }
     #endif
+    #if defined(FERN) || defined(CORAL)
+      vec3 world=cameraPosition-eye;
+      float warmth=exp(-length(world-vec3(13.,5.,42.))*.25)+exp(-length(world-vec3(18.,5.,45.))*.3);
+      color=color*vec3(.84,.85,.91)+vec3(.63,.11,.025)*warmth*(.45+max(N.y,0.));
+    #endif
     gl_FragColor = vec4(color, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -254,36 +326,54 @@ const fragmentShader = /* glsl */`
   }
 `
 
-const species = {shroom: mushroom, fern: rosette, coral: antlers, palm}
+const species = { shroom: mushroom, fern: rosette, coral: antlers, palm }
 export function createFlora(scene, seed = 55) {
-  const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296)
+  const rand = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296
   const beds = {}
-  const clock = {value: 0}
+  const clock = { value: 0 }
   function plant(x, y, z, size, kind) {
-    const variants = beds[kind] ??= [[], []]
+    if (compact && (kind === 'coral' || kind === 'fern') && size < 1.24) return
+    const variants = (beds[kind] ??= [[], []])
     const matrix = new THREE.Matrix4().makeRotationY(rand() * tau)
-    const spread = size * (.86 + rand() * .29)
+    const spread = size * (0.86 + rand() * 0.29)
     matrix.scale(V(spread, size, spread))
     matrix.setPosition(x, y, z)
-    variants[rand() < .5 ? 0 : 1].push(matrix)
+    variants[rand() < 0.5 ? 0 : 1].push(matrix)
   }
   function finish() {
     for (const [kind, variants] of Object.entries(beds)) {
       const material = new THREE.ShaderMaterial({
-        uniforms: {...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), clock},
-        defines: {[kind.toUpperCase()]: 1}, vertexShader, fragmentShader,
-        side: THREE.DoubleSide, fog: true
+        uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), clock },
+        defines: { [kind.toUpperCase()]: 1 },
+        vertexShader,
+        fragmentShader,
+        side: THREE.DoubleSide,
+        fog: true,
       })
       variants.forEach((matrices, index) => {
         if (!matrices.length) return
         const geo = geometry(species[kind], rand, index)
-        const mesh = new THREE.InstancedMesh(geo, material, matrices.length)
-        mesh.name = kind + '-' + index
-        matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
-        mesh.computeBoundingSphere()
-        scene.add(mesh)
+        const cells = new Map()
+        for (const matrix of matrices) {
+          const key = Math.floor(matrix.elements[12] / 78) + ',' + Math.floor(matrix.elements[14] / 78)
+          if (!cells.has(key)) cells.set(key, [])
+          cells.get(key).push(matrix)
+        }
+        for (const cluster of cells.values()) {
+          const mesh = new THREE.InstancedMesh(geo, material, cluster.length)
+          mesh.name = kind + '-' + index
+          cluster.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
+          mesh.computeBoundingSphere()
+          scene.add(mesh)
+        }
       })
     }
   }
-  return {plant, finish, update: t => { clock.value = t }}
+  return {
+    plant,
+    finish,
+    update: (t) => {
+      clock.value = t
+    },
+  }
 }

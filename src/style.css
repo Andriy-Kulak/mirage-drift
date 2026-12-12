@@ -2,86 +2,515 @@
 @import '@fontsource/manrope/latin-700.css';
 @import '@fontsource/yellowtail/latin-400.css';
 @import '@fontsource/bodoni-moda/latin-600.css';
-*{box-sizing:border-box}
-body{background:#100d20;color:#fff4d8;margin:0;overflow:hidden;user-select:none;font:700 14px Manrope,sans-serif;touch-action:none}
-#game,#hud,#load{position:fixed;inset:0;width:100%;height:100%}
-#game{cursor:grab}
-#game:active{cursor:grabbing}
-#hud{pointer-events:none}
-#load{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 100%,#543053,#100e25 72%);font:600 24px Cinzel;letter-spacing:.28em;transition:opacity .45s;pointer-events:none}
-:root{--gold:#ffd98a;--pad:clamp(20px,3.15vw,64px)}
-#overlay:before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,#07062391,transparent 18%,transparent 80%,#090720aa);z-index:-1}
-#overlay{filter:drop-shadow(0 2px 5px #08071566);position:absolute;inset:0}
-.hidden #overlay{display:none}
-#zone,#icons,#keys,#progress,#cards,#bindings,#touch{display:flex;align-items:center}
-#zone,#icons,#progress,#keys,#compass{position:absolute}
-#zone,#icons{top:var(--pad)}
-#zone,#progress{left:var(--pad)}
-#icons,#keys{right:var(--pad)}
-#zone{gap:14px;text-shadow:0 2px 8px #1d081e}
-#zone svg{width:57px;color:var(--gold)}
-small{display:block;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
-#area{font:600 clamp(22px,2.05vw,34px)/1.24 "Bodoni Moda",serif}
-#compass{left:50%;transform:translateX(-50%);top:calc(var(--pad) - 6px);width:min(35vw,420px)}
-#compass canvas{width:100%}
-#icons{gap:12px}
-button{pointer-events:auto;color:inherit;background:#15102570;cursor:pointer;border:1px solid #ffe7c178;display:grid;place-items:center;font:inherit;transition:.18s;padding:0;backdrop-filter:blur(12px)}
-button:hover{color:white;background:#4b2a49bd;border-color:var(--gold);transform:scale(1.045)}
-#icons button{height:43px;width:43px;border-radius:50%}
-#icons svg{width:21px}
-#progress{bottom:var(--pad);gap:18px;line-height:1.05}
-#progress strong{font:600 27px Cinzel}
-#progress em{font:600 18px Cinzel;color:#fff3d3ba}
-#progress small{font-size:10px;letter-spacing:.24em;margin-bottom:3px}
-#cards{height:54px;padding-left:16px}
-#cards i{width:33px;margin-left:-16px;display:block;transform:translateY(calc((var(--i) - 2)*(var(--i) - 2)*1.25px)) rotate(calc((var(--i) - 2)*9deg));color:#ffdf9b;transition:.5s}
-#cards i.lit{color:white;filter:drop-shadow(0 0 6px #ffa507);translate:0 -7px}
-.lit rect{fill:#d67b1a;fill-opacity:1}
-#keys,#bindings{gap:21px;font-size:12px;letter-spacing:.03em;text-shadow:0 1px 4px #08051b}
-#keys{bottom:calc(var(--pad) + 7px);transition:opacity .7s}
-#keys.faded{opacity:0}
-#keys span,#bindings span{display:flex;align-items:center;gap:3px}
-kbd{font:700 11px Manrope;letter-spacing:.02em;background:#100e23be;border:1px solid #fff3db90;border-radius:5px;box-shadow:0 2px #ffffff40;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px}
-kbd:last-child{margin-right:5px}
-#toast,#cue{position:absolute;text-align:center}
-#toast{top:17%;width:100%;font:600 38px "Bodoni Moda";opacity:0;text-shadow:0 3px 12px #260620}
-#cue{top:45%;background:#130c23b3;padding:7px 12px;border-radius:22px;color:var(--gold);white-space:pre}
-#cue:empty{display:none}
-.left{left:var(--pad)}.right{right:var(--pad)}#cue.mid{top:29%;left:50%;translate:-50% 0}
-#menu{position:absolute;inset:0;background:radial-gradient(ellipse,#0c081e92,#080515e0);backdrop-filter:blur(16px);text-align:center;pointer-events:auto;overflow:auto}
-#menu:not([hidden]){display:grid;place-items:center}
-.panel{padding:26px;width:min(580px,100vw)}
-.panel>svg{width:84px;color:var(--gold);margin-bottom:14px}
-h1{font:600 clamp(35px,5.4vw,68px)/1.2 "Bodoni Moda";margin:14px 0}
-.panel p,#touchHelp{font-size:14px;line-height:1.7;color:#efe6d4c9}
-#bindings{flex-wrap:wrap;justify-content:center;gap:18px;margin:32px auto}
-.panel button{margin:auto;width:210px;padding:14px;border-radius:32px}
-#go{background:var(--gold);color:#22122c}
-#reset{background:none;border:0;margin-top:4px;font-size:12px;color:#ffedc9bb}
-#touch,#touchHelp{display:none}
-@media(pointer:coarse){
- #keys,#bindings{display:none}
- #touchHelp{display:block;margin:12px 0 24px}
- #touch{display:flex;position:absolute;inset:auto var(--pad) var(--pad);justify-content:end;gap:9px}
- #touch button,#stick{border-radius:50%;width:50px;height:50px;font-size:23px;background:#110d2a63}
- #stick{display:grid;place-items:center;border:1px solid #ffdc9e80;width:94px;height:94px;pointer-events:auto;margin-right:auto}
- #stick i{background:#ffe3a89e;width:36px;height:36px;border-radius:50%}
- #progress{bottom:calc(var(--pad) + 105px);transform:scale(.7);transform-origin:left bottom}
+* {
+  box-sizing: border-box;
 }
-@media(max-width:930px){
- :root{--pad:23px}
- #zone svg{width:39px}#zone{gap:8px}#area{font-size:19px}small{font-size:8px}
- #icons button{width:37px;height:37px}
- #keys{gap:12px;font-size:11px}#compass{width:32vw}
+body {
+  background: #100d20;
+  color: #fff4d8;
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  font:
+    700 14px Manrope,
+    sans-serif;
+  touch-action: none;
 }
-@media(max-width:730px){
- #compass{top:75px;width:58vw}
- #keys{max-width:215px;flex-wrap:wrap;justify-content:end}
- #progress{gap:10px}#cards i{width:27px}
+#game,
+#hud,
+#load {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-@media(max-height:520px){
- :root{--pad:14px}
- #compass{top:11px;width:32vw}
- .panel>svg{display:none}h1{margin:4px 0}.panel{padding:16px}
- #progress{scale:.8;transform-origin:bottom left}
+#game {
+  cursor: grab;
+}
+#game:active {
+  cursor: grabbing;
+}
+#hud {
+  pointer-events: none;
+}
+#load {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 100%, #543053, #100e25 72%);
+  font: 600 24px Cinzel;
+  letter-spacing: 0.28em;
+  transition: opacity 0.45s;
+  pointer-events: none;
+}
+:root {
+  --gold: #ffd98a;
+  --pad: clamp(20px, 3.15vw, 64px);
+}
+#overlay:before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, #07062391, transparent 18%, transparent 80%, #090720aa);
+  z-index: -1;
+}
+#overlay {
+  filter: drop-shadow(0 2px 5px #08071566);
+  position: absolute;
+  inset: 0;
+}
+.hidden #overlay {
+  display: none;
+}
+#zone,
+#icons,
+#keys,
+#progress,
+#cards,
+#bindings,
+#touch {
+  display: flex;
+  align-items: center;
+}
+#zone,
+#icons,
+#progress,
+#keys,
+#compass {
+  position: absolute;
+}
+#zone,
+#icons {
+  top: var(--pad);
+}
+#zone,
+#progress {
+  left: var(--pad);
+}
+#icons,
+#keys {
+  right: var(--pad);
+}
+#zone {
+  gap: 14px;
+  text-shadow: 0 2px 8px #1d081e;
+}
+#zone svg {
+  width: 57px;
+  color: var(--gold);
+}
+small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+#area {
+  font:
+    600 clamp(22px, 2.05vw, 34px)/1.24 'Bodoni Moda',
+    serif;
+}
+#compass {
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--pad) - 6px);
+  width: min(35vw, 420px);
+}
+#compass canvas {
+  width: 100%;
+}
+#icons {
+  gap: 12px;
+}
+button {
+  pointer-events: auto;
+  color: inherit;
+  background: #15102570;
+  cursor: pointer;
+  border: 1px solid #ffe7c178;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  transition: 0.18s;
+  padding: 0;
+  backdrop-filter: blur(12px);
+}
+button:hover {
+  color: white;
+  background: #4b2a49bd;
+  border-color: var(--gold);
+  transform: scale(1.045);
+}
+#icons button {
+  height: 43px;
+  width: 43px;
+  border-radius: 50%;
+}
+#icons svg {
+  width: 21px;
+}
+#progress {
+  bottom: var(--pad);
+  gap: 18px;
+  line-height: 1.05;
+}
+#progress strong {
+  font: 600 27px Cinzel;
+}
+#progress em {
+  font: 600 18px Cinzel;
+  color: #fff3d3ba;
+}
+#progress small {
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  margin-bottom: 3px;
+}
+#cards {
+  height: 54px;
+  padding-left: 16px;
+}
+#cards i {
+  width: 33px;
+  margin-left: -16px;
+  display: block;
+  transform: translateY(calc((var(--i) - 2) * (var(--i) - 2) * 1.25px)) rotate(calc((var(--i) - 2) * 9deg));
+  color: #ffdf9b;
+  transition: 0.5s;
+}
+#cards i.lit {
+  color: white;
+  filter: drop-shadow(0 0 6px #ffa507);
+  translate: 0 -7px;
+}
+.lit rect {
+  fill: #d67b1a;
+  fill-opacity: 1;
+}
+#keys,
+#bindings {
+  gap: 17px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 4px #08051b;
+}
+#keys {
+  bottom: var(--pad);
+  transition: opacity 0.7s;
+}
+#keys.faded {
+  opacity: 0;
+}
+#keys span,
+#bindings span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+kbd {
+  font: 700 11px Manrope;
+  letter-spacing: 0.02em;
+  background: #100e23be;
+  border: 1px solid #fff3db90;
+  border-radius: 5px;
+  box-shadow: 0 2px #ffffff40;
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+}
+kbd:last-child {
+  margin-right: 5px;
+}
+#toast,
+#cue {
+  position: absolute;
+  text-align: center;
+}
+#toast {
+  top: 17%;
+  width: 100%;
+  font: 600 38px 'Bodoni Moda';
+  opacity: 0;
+  text-shadow: 0 3px 12px #260620;
+}
+#cue {
+  top: 45%;
+  background: #130c23b3;
+  padding: 7px 12px;
+  border-radius: 22px;
+  color: var(--gold);
+  white-space: pre;
+}
+#cue:empty {
+  display: none;
+}
+.left {
+  left: var(--pad);
+}
+.right {
+  right: var(--pad);
+}
+#cue.mid {
+  top: 29%;
+  left: 50%;
+  translate: -50% 0;
+}
+#menu {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse, #0c081e92, #080515e0);
+  backdrop-filter: blur(16px);
+  text-align: center;
+  pointer-events: auto;
+  overflow: auto;
+}
+#menu:not([hidden]) {
+  display: grid;
+  place-items: center;
+}
+.panel {
+  padding: 26px;
+  width: min(580px, 100vw);
+}
+.panel > svg {
+  width: 84px;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+h1 {
+  font: 600 clamp(35px, 5.4vw, 68px)/1.2 'Bodoni Moda';
+  margin: 14px 0;
+}
+.panel p,
+#touchHelp {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #efe6d4c9;
+}
+#bindings {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin: 32px auto;
+}
+.panel button {
+  margin: auto;
+  width: 210px;
+  padding: 14px;
+  border-radius: 32px;
+}
+#go {
+  background: var(--gold);
+  color: #22122c;
+}
+#reset {
+  background: none;
+  border: 0;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #ffedc9bb;
+}
+#touch,
+#touchHelp {
+  display: none;
+}
+@media (pointer: coarse) {
+  #keys,
+  #bindings {
+    display: none;
+  }
+  #touchHelp {
+    display: block;
+    margin: 12px 0 24px;
+  }
+  #touch {
+    display: flex;
+    position: absolute;
+    inset: auto var(--pad) var(--pad);
+    justify-content: end;
+    gap: 9px;
+  }
+  #touch button,
+  #stick {
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    font-size: 23px;
+    background: #110d2a63;
+  }
+  #stick {
+    display: grid;
+    place-items: center;
+    border: 1px solid #ffdc9e80;
+    width: 94px;
+    height: 94px;
+    pointer-events: auto;
+    margin-right: auto;
+  }
+  #stick i {
+    background: #ffe3a89e;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
+  #progress {
+    bottom: calc(var(--pad) + 105px);
+    transform: scale(0.7);
+    transform-origin: left bottom;
+  }
+}
+@media (max-width: 930px) {
+  :root {
+    --pad: 23px;
+  }
+  #zone svg {
+    width: 39px;
+  }
+  #zone {
+    gap: 8px;
+  }
+  #area {
+    font-size: 19px;
+  }
+  small {
+    font-size: 8px;
+  }
+  #icons button {
+    width: 37px;
+    height: 37px;
+  }
+  #keys {
+    gap: 12px;
+    font-size: 11px;
+  }
+  #compass {
+    width: 32vw;
+  }
+}
+@media (max-width: 730px) {
+  #compass {
+    top: 75px;
+    width: 58vw;
+  }
+  #keys {
+    max-width: 215px;
+    flex-wrap: wrap;
+    justify-content: end;
+  }
+  #progress {
+    gap: 10px;
+  }
+  #cards i {
+    width: 27px;
+  }
+}
+@media (max-height: 520px) {
+  :root {
+    --pad: 14px;
+  }
+  #compass {
+    top: 11px;
+    width: 32vw;
+  }
+  .panel > svg {
+    display: none;
+  }
+  h1 {
+    margin: 4px 0;
+  }
+  .panel {
+    padding: 16px;
+  }
+  #progress {
+    scale: 0.8;
+    transform-origin: bottom left;
+  }
+}
+
+@media (pointer: coarse) {
+  #zone,
+  #icons {
+    top: max(var(--pad), env(safe-area-inset-top));
+  }
+  #icons,
+  #touch {
+    right: max(var(--pad), env(safe-area-inset-right));
+  }
+  #zone,
+  #progress,
+  #touch {
+    left: max(var(--pad), env(safe-area-inset-left));
+  }
+  #touch {
+    bottom: max(var(--pad), env(safe-area-inset-bottom));
+  }
+  #progress {
+    bottom: calc(max(var(--pad), env(safe-area-inset-bottom)) + 100px);
+  }
+  #touch button {
+    font-size: 24px;
+    font-family: system-ui;
+  }
+  button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #menu {
+    touch-action: pan-y;
+  }
+  #compass {
+    top: max(var(--pad), env(safe-area-inset-top));
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #compass {
+    top: calc(max(var(--pad), env(safe-area-inset-top)) + 46px);
+  }
+  #toast {
+    top: 22%;
+    font-size: 27px;
+  }
+}
+@media (pointer: coarse) and (max-height: 440px) {
+  #zone svg {
+    width: 30px;
+  }
+  #area {
+    font-size: 16px;
+  }
+  #touch {
+    align-items: flex-end;
+  }
+  #touch button {
+    margin-bottom: 12px;
+  }
+  #toast {
+    top: 18%;
+    font-size: 24px;
+  }
+}
+#pilot {
+  display: none;
+}
+@media (pointer: coarse) {
+  #pilot {
+    display: grid;
+    padding: 10px;
+    margin-top: 10px;
+  }
+}
+@media (pointer: coarse) and (max-height: 440px) {
+  .panel {
+    padding: 10px;
+  }
+  .panel p,
+  #touchHelp {
+    margin: 8px 0;
+    font-size: 12px;
+  }
+  .panel button {
+    padding: 9px;
+  }
 }

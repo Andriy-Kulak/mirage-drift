@@ -1,12 +1,18 @@
+import { compact } from './profile.js'
 import * as T from 'three'
 import { Water } from 'three/addons/objects/Water.js'
-import {mesh,add,C,V,rand} from './art.js'
-export function atmosphere(scene,noise,skyTex){
- const sky=mesh(scene,new T.SphereGeometry(800,48,32),new T.ShaderMaterial({
-   side:T.BackSide,depthWrite:false,uniforms:{sky:{value:skyTex},field:{value:noise}},
-   vertexShader:`varying vec3 dir;
+import { mesh, add, C, V, rand } from './art.js'
+export function atmosphere(scene, noise, skyTex) {
+  const sky = mesh(
+    scene,
+    new T.SphereGeometry(800, 48, 32),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms: { sky: { value: skyTex }, field: { value: noise } },
+      vertexShader: `varying vec3 dir;
    void main(){dir=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.0);}`,
-   fragmentShader:`varying vec3 dir;
+      fragmentShader: `varying vec3 dir;
    uniform sampler2D sky,field;
    float n(vec2 q){return texture2D(field,q).a;}
    void main(){
@@ -37,27 +43,52 @@ export function atmosphere(scene,noise,skyTex){
       if(a.y<0.||r>1.)c=mix(c,vec3(1.,.61,.46),max(0.,rings)*.77);
     }
     gl_FragColor=vec4(c,1.);
-   }`
- }))
- sky.frustumCulled=false;sky.renderOrder=900
- const water=add(scene,new Water(new T.PlaneGeometry(1700,1700),{textureWidth:768,textureHeight:448,waterNormals:noise,distortionScale:1.7,waterColor:0x057f92,sunDirection:V(-.2,.24,-1).normalize(),fog:true}))
- water.rotation.x=-Math.PI/2
- const m=water.material
- m.uniforms.size.value=3.5
- m.fragmentShader=m.fragmentShader.replace('vec3 outgoingLight = albedo;',`
+   }`,
+    }),
+  )
+  sky.frustumCulled = false
+  sky.renderOrder = 900
+  const water = add(
+    scene,
+    new Water(new T.PlaneGeometry(1700, 1700), {
+      textureWidth: compact ? 384 : 768,
+      textureHeight: compact ? 224 : 448,
+      waterNormals: noise,
+      distortionScale: 1.7,
+      waterColor: 0x057f92,
+      sunDirection: V(-0.2, 0.24, -1).normalize(),
+      fog: true,
+    }),
+  )
+  water.rotation.x = -Math.PI / 2
+
+  const m = water.material
+  m.uniforms.size.value = 3.5
+  m.fragmentShader = m.fragmentShader.replace(
+    'vec3 outgoingLight = albedo;',
+    `
  float marble=texture2D(normalSampler,worldPosition.xz*.031+noise.xy*.013+time*.004).a;
  float foam=texture2D(normalSampler,worldPosition.xz*.005).a;
  vec3 blue=mix(vec3(.006,.018,.10),vec3(.003,.32,.36),smoothstep(.19,.94,foam));
  blue+=vec3(.03,.39,.46)*pow(marble,5.);
  vec3 outgoingLight=mix(blue,reflectionSample, .20+reflectance*.62)+specularLight*vec3(.53,.25,.15);
  outgoingLight+=vec3(.16,.8,1.)*smoothstep(.89,.98,marble)*foam*.64;
- `)
- const moteGeo=new T.BufferGeometry(),a=[]
- for(let i=0;i<1600;i++)a.push(rand(-32,32),rand(-24,24),rand(-32,32))
- moteGeo.setAttribute('position',new T.Float32BufferAttribute(a,3))
- const motes=add(scene,new T.Points(moteGeo,new T.ShaderMaterial({
-   transparent:true,blending:T.AdditiveBlending,depthWrite:false,uniforms:{time:{value:0}},
-   vertexShader:`uniform float time; varying vec4 tint;
+ `,
+  )
+  const moteGeo = new T.BufferGeometry(),
+    a = []
+  for (let i = 0; i < (compact ? 820 : 1600); i++) a.push(rand(-32, 32), rand(-24, 24), rand(-32, 32))
+  moteGeo.setAttribute('position', new T.Float32BufferAttribute(a, 3))
+  const motes = add(
+    scene,
+    new T.Points(
+      moteGeo,
+      new T.ShaderMaterial({
+        transparent: true,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+        uniforms: { time: { value: 0 } },
+        vertexShader: `uniform float time; varying vec4 tint;
    void main(){
      vec3 p=position+vec3(sin(time*.7+position.z),time*.47,cos(time*.59+position.x));
      p=mod(p-cameraPosition+vec3(32.,24.,32.),vec3(64.,48.,64.))-vec3(32.,24.,32.);
@@ -66,8 +97,13 @@ export function atmosphere(scene,noise,skyTex){
      gl_PointSize=clamp(115./-view.z,1.,18.);
      tint=vec4(mix(vec3(.18,2.,2.),vec3(3.,1.47,.42),step(.0,position.x)),(.65+.33*sin(time*1.75+position.y))*(1.-smoothstep(12.,26.,length(p))));
    }`,
-   fragmentShader:`varying vec4 tint; void main(){vec2 q=gl_PointCoord-.5;float f=length(q);gl_FragColor=vec4(tint.rgb,tint.a*(exp(-f*f*60.)+.22*exp(-f*f*11.)));}`
- })))
- motes.frustumCulled=false
- return t=>{m.uniforms.time.value=t*.57;motes.material.uniforms.time.value=t}
+        fragmentShader: `varying vec4 tint; void main(){vec2 q=gl_PointCoord-.5;float f=length(q);gl_FragColor=vec4(tint.rgb,tint.a*(exp(-f*f*60.)+.22*exp(-f*f*11.)));}`,
+      }),
+    ),
+  )
+  motes.frustumCulled = false
+  return (t) => {
+    m.uniforms.time.value = t * 0.57
+    motes.material.uniforms.time.value = t
+  }
 }
