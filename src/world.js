@@ -276,7 +276,12 @@ function gate(scene, def, index) {
       dial.rotation.z = t * 0.13
       dust.rotation.z = -t * 0.25
       card.position.y = 0.32 * sin(t * 1.55 + index)
-      card.rotation.y = Math.atan2(cam.x - x, cam.z - z) - ang + 0.42 * sin(t * 1.87)
+      // Keep the entire tilted face on the camera side of the portal.
+      const bearing = Math.atan2(cam.x - x, cam.z - z) - ang
+      const clearance = 1.9
+      card.position.x = clearance * sin(bearing)
+      card.position.z = clearance * cos(bearing)
+      card.rotation.y = bearing + 0.34 * sin(t * 1.87)
       card.rotation.z = 0.11 * sin(t * 1.3)
     },
   }

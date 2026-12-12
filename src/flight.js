@@ -202,10 +202,14 @@ export function flight(canvas, camera, rider, objects, land, effects) {
     const boostHeld = held('ShiftLeft', 'ShiftRight')
     if (autoplay && point) {
       delta.subVectors(point, pos)
-      const difference = angle(Math.atan2(delta.x, -delta.z) - yaw)
+      // Different approach arcs for the low lagoon, the climb and the clock.
+      const range = Math.hypot(delta.x, delta.z)
+      const arc = [0, 0.28, -0.38, 0.47, -0.17][route] * Math.sin(Math.PI * clamp((range - 17) / 71, 0, 1))
+      const difference = angle(Math.atan2(delta.x, -delta.z) - yaw + arc)
       turn = clamp(difference * 2.8, -0.89, 0.89)
       forward = 0.93 * clamp(1.1 - Math.abs(difference) * 0.69, 0.1, 1)
-      vertical = clamp(delta.y * 0.14, -0.69, 0.69)
+      const dip = [0, 3.4, 4.2, -3.4, 5.6][route] * T.MathUtils.smoothstep(range, 17, 56)
+      vertical = clamp((delta.y - dip) * 0.17, -0.78, 0.78)
     }
     if (turn || forward || vertical) {
       started = true
